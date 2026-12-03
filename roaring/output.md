@@ -1,8 +1,7 @@
 # Typical output
 
 ```
-Connected: localhost:16431 (v8.10.3) and localhost:16432 (v8.11.241)
-(the 8.12 release candidate reports itself as 8.11.x, as Redis RCs do)
+Connected: localhost:16431 (v8.10.3) and localhost:16432 (v8.12.0)
 
 == Act 1: one workload, two servers, three encodings ==
    localhost:16431 pop:sparse-a     TYPE string  OBJECT ENCODING raw

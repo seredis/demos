@@ -9,7 +9,7 @@ Two servers, one workload, three targets:
 | Target | Server | Encoding |
 |---|---|---|
 | `8.10 string` | `redis:8.10.3` | classic string bitmap — the baseline you run today |
-| `8.12 string` | 8.12-rc2, built from source | same classic encoding — proves the win is the encoding, not the version |
+| `8.12 string` | `redis:8.12.0` | same classic encoding — proves the win is the encoding, not the version |
 | `8.12 roaring` | the same 8.12 server | the same data, converted |
 
 The part that makes this interesting for client code: **there is almost nothing new to call.** The
@@ -18,10 +18,12 @@ unchanged on roaring bitmaps, so everything measured here goes through the ordin
 methods. Of the three new commands in the 8.12 command table, two are **internal** (`SYSCMD`)
 propagation primitives that clients never send: `BITCONVERT` carries the string→roaring transition
 to replicas/AOF, and `BITROAROP` carries `BITOP`'s native result (the client keeps saying `BITOP`).
-The one user-facing addition is `BITRANGEINTARRAY` ("which bits are set in this range?"), which has
-a client PR in flight ([#3315](https://github.com/seredis/StackExchange.Redis/pull/3315),
-`IDatabase.StringBitPositions`); until that ships, this demo sends it through the v4 ad-hoc context
-API — the machinery the [`extending/`](../extending/) demo covers at full length.
+The one user-facing addition is `BITRANGEINTARRAY` ("which bits are set in this range?"), which is
+`IDatabase.StringBitPositions` from StackExchange.Redis 3.5.0
+([#3315](https://github.com/seredis/StackExchange.Redis/pull/3315)); it is marked `[Experimental]`
+while 8.12 is in preview (`SER011`, suppressed for every demo in
+[`Directory.Build.props`](../Directory.Build.props)). `MEMORY USAGE` has no `IDatabase` method, so
+that one inspection command goes through `ExecuteAsync`.
 
 ## The acts
 
@@ -59,15 +61,13 @@ Requires Docker with the compose plugin.
 docker compose up -d --wait
 ```
 
-This starts `redis:8.10.3` on host port `16431`, and — because 8.12 is at the release-candidate
-stage with no official image yet — builds `8.12-rc2` from the source tag (roaring is in core; no
-modules needed) on host port `16432`. The first `up` therefore takes a few minutes; swap the
-`build:` for `image: redis:8.12` in `docker-compose.yml` once that image exists. Note the RC
-reports itself as `8.11.x` in `INFO`, as Redis release candidates do.
+This starts `redis:8.10.3` on host port `16431` and `redis:8.12.0` on host port `16432`, both the
+official images (roaring is in core; no modules needed). Both use jemalloc, which matters here: the
+demo compares `MEMORY USAGE` numbers, and the allocator is part of those numbers.
 
 ## 2. Run
 
-Needs the .NET 10 SDK; the project pins the v4 alpha for the ad-hoc context API.
+Needs the .NET 10 SDK and StackExchange.Redis 3.5.0 or later, which the project references.
 
 ```bash
 dotnet run

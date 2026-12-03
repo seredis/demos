@@ -10,9 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- the ad-hoc pieces (OBJECT ENCODING, MEMORY USAGE, BITRANGEINTARRAY) use the v4 context
-         API; everything measured runs through the ordinary IDatabase bitmap methods -->
-    <PackageReference Include="StackExchange.Redis" VersionOverride="$(SERedisV4Version)" />
+    <!-- BITRANGEINTARRAY is IDatabase.StringBitPositions, which shipped in 3.5.0 -->
+    <PackageReference Include="StackExchange.Redis" />
   </ItemGroup>
 
 </Project>

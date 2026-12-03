@@ -3,7 +3,8 @@
   <!-- Central package management: every demo takes its package versions from here.
        StackExchange.Redis defaults to the current v3 release; a demo of a v4 feature opts in from
        its own csproj with VersionOverride="$(SERedisV4Version)", so the alpha version is also
-       stated once, here. -->
+       stated once, here. No project states a version of its own. Shared build settings (the
+       suppressed experimental-API diagnostic) are in Directory.Build.props. -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <SERedisV4Version>4.0.161-alpha</SERedisV4Version>
@@ -12,7 +13,7 @@
   <ItemGroup>
     <PackageVersion Include="Spectre.Console" Version="0.57.2" />
     <!-- the current v3 release -->
-    <PackageVersion Include="StackExchange.Redis" Version="3.4.35" />
+    <PackageVersion Include="StackExchange.Redis" Version="3.5.0" />
 
     <!-- the hybridcache demo: our HybridCache implementation (alpha-only, so stated plainly),
          and the stock Microsoft stack it is compared against -->
