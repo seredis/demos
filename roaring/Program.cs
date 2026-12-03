@@ -9,19 +9,16 @@
 // The headline: the ordinary bitmap commands (SETBIT/GETBIT/BITCOUNT/BITPOS/BITOP/BITFIELD) work
 // unchanged on roaring bitmaps, so everything measured here runs through the ordinary IDatabase
 // methods - no new client API involved. The one genuinely new user-facing command, BITRANGEINTARRAY,
-// is sent through the v4 ad-hoc context API (see the extending/ demo); BITCONVERT and BITROAROP are
+// is IDatabase.StringBitPositions (StackExchange.Redis 3.5.0 onwards); BITCONVERT and BITROAROP are
 // INTERNAL commands (SYSCMD) - the replication/AOF carriers of the conversion and of BITOP's native
 // result - so clients never send them, and there is nothing to add for them.
 //
 // Memory is read with MEMORY USAGE; timings are measured ON THE SERVER, from INFO commandstats
 // (usec/calls per command), so client round trips play no part in the numbers.
 //
-// Prerequisites: `docker compose up -d --wait` (see README.md; the 8.12 image builds from source
-// the first time, which takes a few minutes).
+// Prerequisites: `docker compose up -d --wait` (see README.md).
 
-using RESPite.Messages;               // for ReadOnlyLease via the context API
 using StackExchange.Redis;
-using StackExchange.Redis.Protocol;   // RespCommand/RespFragment for the [Resp] declarations
 
 const string Endpoint810 = "localhost:16431";
 const string Endpoint812 = "localhost:16432";
@@ -46,7 +43,6 @@ var server812 = conn812.GetServer(conn812.GetEndPoints()[0]);
 await server810.FlushDatabaseAsync();
 await server812.FlushDatabaseAsync();
 Console.WriteLine($"Connected: {Endpoint810} (v{server810.Version}) and {Endpoint812} (v{server812.Version})");
-Console.WriteLine("(the 8.12 release candidate reports itself as 8.11.x, as Redis RCs do)");
 
 // ---------------------------------------------------------------------------------------------
 // The populations: built client-side as byte[], so all targets provably hold identical data.
@@ -203,22 +199,18 @@ Act(6, "migrating a live key: flip the config, touch the key");
 Act(7, "the one new command: BITRANGEINTARRAY");
 // "Which bits are set in this range?" used to need a client-side scan of GETRANGE bytes or a
 // BITPOS loop; 8.12 answers it directly (BITRANGEINTARRAY key start end [BYTE|BIT] [LIMIT n]
-// [ZEROS]). The client API for it is PR seredis/StackExchange.Redis#3315
-// (IDatabase.StringBitPositions); until that ships, the v4 ad-hoc surface sends it - see the
-// extending/ demo for that machinery at full length.
+// [ZEROS]). The client API for it is IDatabase.StringBitPositions: bit: true asks for the set
+// bits (false sends ZEROS), and limit caps the reply.
 {
     var sparse = populations[0];
-    using var lease = await db812.Context.SendAsync<ReadOnlyLease<long>>(
-        $"{Cmds.BitRangeIntArray}{sparse.RoarKey}{0L}{-1L}{Cmds.Bit}{Cmds.Limit}{10L}");
-    long[] viaServer = lease.Span.ToArray();
+    long[] viaServer = await db812.StringBitPositionsAsync(sparse.RoarKey, bit: true, start: 0, end: -1, StringIndexType.Bit, limit: 10);
     long[] expected = sparse.SetBits.Take(10).ToArray();
     Console.WriteLine($"   first 10 set bits of {sparse.RoarKey}: [{string.Join(", ", viaServer)}]");
     Check(viaServer.SequenceEqual(expected), "matches the positions the demo generated");
 
     try
     {
-        using var nope = await db810.Context.SendAsync<ReadOnlyLease<long>>(
-            $"{Cmds.BitRangeIntArray}{sparse.Key}{0L}{-1L}{Cmds.Bit}{Cmds.Limit}{10L}");
+        _ = await db810.StringBitPositionsAsync(sparse.Key, bit: true, start: 0, end: -1, StringIndexType.Bit, limit: 10);
         Check(false, "8.10 should not know this command");
     }
     catch (RedisServerException ex)
@@ -259,15 +251,16 @@ static string Human(long bytes) => bytes switch
     _ => $"{bytes:N0} B",
 };
 
-// the ad-hoc v4 context calls: commands the demo inspects the server with
-static ValueTask<string?> TypeOf(IDatabase db, RedisKey key)
-    => db.Context.SendAsync<string?>($"{Cmds.Type}{key}");
+// the commands the demo inspects the server with: TYPE (a roaring bitmap is RedisType.Bitmap),
+// OBJECT ENCODING, and MEMORY USAGE - the one with no IDatabase method, hence ExecuteAsync
+static async Task<string> TypeOf(IDatabase db, RedisKey key)
+    => (await db.KeyTypeAsync(key)).ToString().ToLowerInvariant();
 
-static ValueTask<string?> EncodingOf(IDatabase db, RedisKey key)
-    => db.Context.SendAsync<string?>($"{Cmds.ObjectCmd}{Cmds.Encoding}{key}");
+static Task<string?> EncodingOf(IDatabase db, RedisKey key)
+    => db.KeyEncodingAsync(key);
 
-static ValueTask<long> MemoryOf(IDatabase db, RedisKey key)
-    => db.Context.SendAsync<long>($"{Cmds.Memory}{Cmds.Usage}{key}");
+static async Task<long> MemoryOf(IDatabase db, RedisKey key)
+    => (long)await db.ExecuteAsync("MEMORY", "USAGE", key);
 
 // one measured read suite: BITCOUNT xN, GETBIT xN (random offsets), BITOP AND/OR xN
 async Task<(double BitCount, double GetBit, double BitOp)> MeasureReadSuite(IDatabase db, IServer server, RedisKey a, RedisKey b)
@@ -301,8 +294,7 @@ async Task<double> MeasureSetbits(IDatabase db, IServer server, RedisKey key, lo
     return (await CommandStats(server))["setbit"];
 }
 
-static async ValueTask ResetStats(IServer server)
-    => await server.Context.SendAsync<string>($"{Cmds.Config}{Cmds.Resetstat}");
+static Task ResetStats(IServer server) => server.ConfigResetStatisticsAsync();
 
 // INFO commandstats: "cmdstat_bitcount: calls=30,usec=61572,usec_per_call=2052.40,..."
 static async Task<Dictionary<string, double>> CommandStats(IServer server)
@@ -319,41 +311,6 @@ static async Task<Dictionary<string, double>> CommandStats(IServer server)
         }
     }
     return result;
-}
-
-/// <summary>The commands the demo sends through the v4 context API, declared once (see SER309 and
-/// the extending/ demo); everything measured uses the ordinary IDatabase methods instead.</summary>
-internal static partial class Cmds
-{
-    [Resp("BITRANGEINTARRAY")]
-    internal static partial RespCommand BitRangeIntArray { get; }
-
-    [Resp("OBJECT")]
-    internal static partial RespCommand ObjectCmd { get; }
-
-    [Resp("TYPE")]
-    internal static partial RespCommand Type { get; }
-
-    [Resp("MEMORY")]
-    internal static partial RespCommand Memory { get; }
-
-    [Resp("CONFIG")]
-    internal static partial RespCommand Config { get; }
-
-    [Resp] // tokens inferred from the member names, upper-cased
-    internal static partial RespFragment Encoding { get; }
-
-    [Resp]
-    internal static partial RespFragment Usage { get; }
-
-    [Resp]
-    internal static partial RespFragment Resetstat { get; }
-
-    [Resp]
-    internal static partial RespFragment Bit { get; }
-
-    [Resp]
-    internal static partial RespFragment Limit { get; }
 }
 
 /// <summary>A deterministic bitmap population: the exact bytes, and the facts the oracles need.</summary>

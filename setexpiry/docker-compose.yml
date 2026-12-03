@@ -1,6 +1,6 @@
 services:
   redis-setexpiry:
-    build: .
+    image: redis:8.12.0
     container_name: redis-setexpiry
     ports:
       - "16441:6379"
@@ -8,4 +8,4 @@ services:
       test: ["CMD", "redis-cli", "ping"]
       interval: 1s
       timeout: 2s
-      retries: 60
+      retries: 15

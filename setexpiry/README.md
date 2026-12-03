@@ -12,12 +12,19 @@ rhythms: the ones whose touch period is under the 12s TTL stay resident, the slo
 lapsing and rejoining, which is the feature doing its job. `host` is added with a plain `SADD` and
 never expires: TTL-carrying and permanent members coexist in one set.
 
-StackExchange.Redis has **no API for this family yet**, so the whole surface is driven through the
-v4 context API: [`SetExpiry.cs`](SetExpiry.cs) is the mini-library ([`Resp`]-declared commands,
-`Compose` for the optional `MNX`/`MXX`/`NX`/`XX`/`GT`/`LT` tokens and `MEMBERS n ...` blocks, a
-span of members as one hole, `ReadOnlyLease<long>` replies). The [`extending/`](../extending/) demo
-explains that machinery at full length; this demo is it earning its keep on a genuinely new server
-feature. [`CoreUsage.cs`](CoreUsage.cs) is the **complete** application-side usage — every
+StackExchange.Redis has the family on `IDatabase` from **3.5.0**, marked `[Experimental]` while
+8.12 is in preview (`SER011`, suppressed for every demo in
+[`Directory.Build.props`](../Directory.Build.props)):
+
+| command | API |
+| --- | --- |
+| `SADDEX key [MNX\|MXX] [EX ..\|KEEPTTL] MEMBERS n ...` | `SetAdd(key, value(s), Expiration, When)`: a `TimeSpan` or `DateTime` converts implicitly, `Expiration.KeepTtl` sends `KEEPTTL`, `When.NotExists`/`When.Exists` send `MNX`/`MXX` |
+| `SEXPIRE` / `SEXPIREAT` | `SetMemberExpire(key, members, TimeSpan \| DateTime, ExpireWhen)` → `ExpireResult[]` |
+| `SPTTL` | `SetMemberGetTimeToLive(key, members)` → `long[]` (ms; `-1` no expiry, `-2` no such member) |
+| `SPEXPIRETIME` | `SetMemberGetExpireDateTime(key, members)` → `long[]` |
+| `SPERSIST` | `SetMemberPersist(key, members)` → `PersistResult[]` |
+
+[`CoreUsage.cs`](CoreUsage.cs) is the **complete** application-side usage — every
 `SADD`/`SADDEX`/`SEXPIRE`/`SPERSIST`/`SREM` call plus the `SMEMBERS` + `SPTTL` board read, one
 small method per command; everything else is plumbing.
 
@@ -27,7 +34,8 @@ Things the demo surfaces, each observable on screen:
   member's countdown;
 - **the reply codes** — every manual action logs the raw per-member code and what it means
   (`1` applied, `0` condition not met, `-2` no such member, `2` deleted because the expiry was
-  already past);
+  already past); the client surfaces them as `ExpireResult` (`Success`, `ConditionNotMet`,
+  `NoSuchField`, `Due`) and `PersistResult`;
 - **conditions** — `SEXPIRE 25 GT` lengthens a shorter TTL (`[1]`) but loses to a *pinned* member
   (`[0]`: no expiry counts as infinite), and `SADDEX MNX` is **all-or-nothing across the batch**:
   one existing member vetoes the whole call, and nothing is added at all;
@@ -36,10 +44,9 @@ Things the demo surfaces, each observable on screen:
   `notify-keyspace-events "EsgT"`: the classic `__keyevent@0__` channels count `sadd`/`sexpire`/
   `srem`/`spersist`, and the new `T` (subkey-event) class delivers
   `__subkeyevent@0__:sexpired` with a payload that **names the member that lapsed**, not just the
-  key (`<keylen>:<key>|<len>:<member>,...`);
-- **`SPTTL` as the cache-opt-out case** — a read whose answer changes without a write (time
-  passes), so the library declares it `CommandRetryReadOnly | CacheOptOut`: the textbook case for
-  that pairing.
+  key (`<keylen>:<key>|<len>:<member>,...`). The client builds the channel with
+  `RedisChannel.SubKeyEvent(KeyNotificationType.SExpired, db)` and parses the payload with
+  `KeyNotification.TryParse` + `GetSubKeys()`, so the demo does no string handling of its own.
 
 ## 1. Setup infrastructure
 
@@ -49,14 +56,11 @@ Requires Docker with the compose plugin.
 docker compose up -d --wait
 ```
 
-8.12 is at the release-candidate stage with no official image yet, so this builds `8.12-rc2` from
-the source tag (a few minutes the first time; it shares Docker's layer cache with the
-[`roaring/`](../roaring/) demo, which uses the same build). The server listens on host port
-`16441`, and reports itself as `8.11.x` in `INFO`, as Redis RCs do.
+This starts the official `redis:8.12.0` image, listening on host port `16441`.
 
 ## 2. Run
 
-Needs the .NET 10 SDK; the project pins the v4 alpha for the context API.
+Needs the .NET 10 SDK and StackExchange.Redis 3.5.0 or later, which the project references.
 
 ```bash
 dotnet run                 # interactive

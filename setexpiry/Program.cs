@@ -1,8 +1,9 @@
 // Interactive TUI for Redis 8.12's set-member expiration (SADDEX / SEXPIRE / SPTTL / SPERSIST),
-// driven entirely through the v4 context API, because the client has no API for these yet - see
-// SetExpiry.cs for "the library" and the extending/ demo for that machinery explained.
+// through the IDatabase API that StackExchange.Redis 3.5.0 added for it (SetAddAsync with an
+// Expiration, SetMemberExpireAsync, SetMemberGetTimeToLiveAsync, SetMemberPersistAsync) - see
+// CoreUsage.cs for every call.
 //
-// One Redis 8.12 container (see docker-compose.yml; it builds from source the first time). A
+// One Redis 8.12 container (see docker-compose.yml). A
 // presence board: members of one set each carry their own TTL; bots touch themselves on their own
 // rhythms, so some stay resident and some keep lapsing and rejoining. The event log is fed by
 // keyspace notifications, including 8.12's new subkey channels (__subkeyevent@0__:sexpired), which

@@ -1,0 +1,11 @@
+<Project>
+
+  <!-- Build settings shared by every demo (the package versions are in Directory.Packages.props). -->
+  <PropertyGroup>
+    <!-- SER011: StackExchange.Redis marks the API for Redis 8.12 [Experimental] while that server
+         is in preview (set-member expiration in setexpiry/, StringBitPositions in roaring/).
+         Using it is the point of those demos, so the diagnostic is suppressed once, here. -->
+    <NoWarn>$(NoWarn);SER011</NoWarn>
+  </PropertyGroup>
+
+</Project>

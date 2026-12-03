@@ -21,6 +21,7 @@ sealed partial class Engine : IAsyncDisposable
 {
     private const string Endpoint = "localhost:16441";
     private const string NotifyFlags = "EsgT"; // E keyevent, s set class, g generic (del), T subkeyevent
+    private const int Database = 0;
     public static readonly RedisKey Key = "presence:lobby";
     private static readonly TimeSpan BotTtl = TimeSpan.FromSeconds(12);
     private static readonly TimeSpan TouchTtl = TimeSpan.FromSeconds(15);
@@ -66,38 +67,41 @@ sealed partial class Engine : IAsyncDisposable
     public async Task StartAsync()
     {
         _muxer = await ConnectionMultiplexer.ConnectAsync(Endpoint + ",abortConnect=false,allowAdmin=true");
-        _db = _muxer.GetDatabase();
+        _db = _muxer.GetDatabase(Database);
         var server = _muxer.GetServer(_muxer.GetEndPoints()[0]);
         await server.FlushDatabaseAsync();
         await server.ConfigSetAsync("notify-keyspace-events", NotifyFlags);
 
         var sub = _muxer.GetSubscriber();
-        // 8.12's subkey notification channels: the payload names the members, not just the key
-        await sub.SubscribeAsync(RedisChannel.Literal("__subkeyevent@0__:sexpired"), (_, payload) =>
+        // 8.12's subkey notification channels: the payload names the members, not just the key.
+        // RedisChannel.SubKeyEvent builds __subkeyevent@0__:sexpired, and KeyNotification parses
+        // the payload (<keylen>:<key>|<len>:<member>,...), so there is no string handling here.
+        await sub.SubscribeAsync(RedisChannel.SubKeyEvent(KeyNotificationType.SExpired, Database), (channel, payload) =>
         {
-            foreach (var member in ParseSubkeys(payload.ToString()))
+            if (!KeyNotification.TryParse(in channel, in payload, out var notification)) return;
+            foreach (RedisValue member in notification.GetSubKeys())
             {
                 lock (_lock) { _expiredMembers++; }
                 Log($"sexpired: [{member}] lapsed (__subkeyevent@0__:sexpired named it)");
             }
         });
-        await sub.SubscribeAsync(RedisChannel.Literal("__keyevent@0__:sadd"), (_, _) =>
+        await sub.SubscribeAsync(RedisChannel.KeyEvent(KeyNotificationType.SAdd, Database), (_, _) =>
         {
             lock (_lock) { _joins++; }
         });
-        await sub.SubscribeAsync(RedisChannel.Literal("__keyevent@0__:sexpire"), (_, _) =>
+        await sub.SubscribeAsync(RedisChannel.KeyEvent(KeyNotificationType.SExpire, Database), (_, _) =>
         {
             lock (_lock) { _refreshes++; } // every SADDEX EX / SEXPIRE that applied a TTL
         });
-        await sub.SubscribeAsync(RedisChannel.Literal("__keyevent@0__:srem"), (_, _) =>
+        await sub.SubscribeAsync(RedisChannel.KeyEvent(KeyNotificationType.SRem, Database), (_, _) =>
         {
             lock (_lock) { _removed++; }
         });
-        await sub.SubscribeAsync(RedisChannel.Literal("__keyevent@0__:spersist"), (_, _) =>
+        await sub.SubscribeAsync(RedisChannel.KeyEvent(KeyNotificationType.SPersist, Database), (_, _) =>
         {
             lock (_lock) { _persists++; }
         });
-        await sub.SubscribeAsync(RedisChannel.Literal("__keyevent@0__:del"), (_, _) =>
+        await sub.SubscribeAsync(RedisChannel.KeyEvent(KeyNotificationType.Del, Database), (_, _) =>
             Log("del: the set emptied, so the key itself is gone"));
 
         await AddHostAsync(); // plain SADD: no TTL - the two kinds of member coexist
@@ -279,23 +283,6 @@ sealed partial class Engine : IAsyncDisposable
             if (_log.Count > 200) _log.RemoveAt(0);
             Transcript.Add(line);
         }
-    }
-
-    /// <summary>Subkey-channel payloads carry the key and members length-prefixed:
-    /// <c>&lt;keylen&gt;:&lt;key&gt;|&lt;len&gt;:&lt;member&gt;[,&lt;len&gt;:&lt;member&gt;...]</c>.</summary>
-    internal static List<string> ParseSubkeys(string payload)
-    {
-        var result = new List<string>();
-        int bar = payload.IndexOf('|');
-        int pos = bar + 1; // the key (before the bar) is known here; the members follow
-        while (pos < payload.Length)
-        {
-            int colon = payload.IndexOf(':', pos);
-            if (colon < 0 || !int.TryParse(payload.AsSpan(pos, colon - pos), out int len)) break;
-            result.Add(payload.Substring(colon + 1, len));
-            pos = colon + 1 + len + 1; // past the member and the ',' separator
-        }
-        return result;
     }
 
     public async ValueTask DisposeAsync()

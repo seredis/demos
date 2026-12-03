@@ -11,9 +11,9 @@
 
   <ItemGroup>
     <PackageReference Include="Spectre.Console" />
-    <!-- the SEXPIRE family has no client API yet, so SetExpiry.cs drives it entirely through the
-         v4 context surface; v4 is in alpha -->
-    <PackageReference Include="StackExchange.Redis" VersionOverride="$(SERedisV4Version)" />
+    <!-- the set-member expiration API (SADDEX, SEXPIRE, SPTTL, SPERSIST) and the subkey
+         notification channels shipped in 3.5.0 -->
+    <PackageReference Include="StackExchange.Redis" />
   </ItemGroup>
 
 </Project>
