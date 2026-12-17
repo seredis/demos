@@ -4,6 +4,8 @@ Self-contained, runnable demos for [StackExchange.Redis](https://github.com/sere
 features. Each folder has its own README, its own `docker-compose.yml` for the Redis servers it
 needs, and pins the library version it targets, so demos can sit on different releases.
 
+As seen at .NET Conf 2026: [watch the talk](https://www.youtube.com/live/utUNTsYMkWs?t=16755).
+
 | Demo | Shows | Library |
 |----------|-------|---------|
 | [`arrays/`](arrays/) | Native arrays in Redis 8.8 via `IDatabase.Array*`: a 48-slot telemetry ring where the server owns the cursor and the wrap-around (`ARRING`/`ARSEEK`/`ARNEXT`), `AROP` aggregates and `ARGREP` regex search run where the data lives, plus `ARSET` retcons, `ARLASTITEMS` recency and `ARINFO` slice internals. Interactive TUI. | 3.5.x |
