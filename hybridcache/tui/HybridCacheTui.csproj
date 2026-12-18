@@ -13,12 +13,12 @@
     <PackageReference Include="Spectre.Console" />
 
     <!-- the push-invalidation HybridCache; client-side caching is a v4 feature, so the
-         client rides the alpha (SERedisV4Version in Directory.Packages.props) -->
+         client is v4 (SERedisV4Version in Directory.Packages.props) -->
     <PackageReference Include="StackExchange.Redis.HybridCache" />
     <PackageReference Include="StackExchange.Redis" VersionOverride="$(SERedisV4Version)" />
 
     <!-- the stock stack, so both modes run in one process. Its StackExchange.Redis dependency
-         is a >= 2.7.27 floor, so the graph unifies onto the v4 alpha above - a combination
+         is a >= 2.7.27 floor, so the graph unifies onto the v4 version above - a combination
          that has been verified working (stock RedisCache + DefaultHybridCache on v4) -->
     <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
     <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" />

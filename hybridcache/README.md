@@ -34,10 +34,10 @@ docker compose up -d --wait     # one redis 8.2 on host port 16412
 ```
 
 Both demos need the .NET 10 SDK. They reference the published
-`StackExchange.Redis.HybridCache` package (alpha), which brings the StackExchange.Redis v4 alpha
-with it; the in-box stack is also referenced, so both implementations run in one process (the
+`StackExchange.Redis.HybridCache` package (alpha), which brings StackExchange.Redis v4 (the 4.0
+release candidate) with it; the in-box stack is also referenced, so both implementations run in one process (the
 stock stack's `StackExchange.Redis` dependency is a `>= 2.7.27` floor, not a pin, so the graph
-unifies onto the v4 alpha — a combination that has been verified working, both here and in a
+unifies onto v4 — a combination that has been verified working, both here and in a
 dedicated probe of the stock stack on v4).
 
 ## 2a. Console demo

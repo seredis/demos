@@ -67,7 +67,7 @@ This starts one standalone Redis 8.2 container, `redis-extending`, on host port 
 ## 2. Run
 
 Needs the .NET 10 SDK. The context surface (`db.Context`, `SendAsync`, `Compose`, `[Resp]`) is a
-v4 feature; the project pins the v4 alpha.
+v4 feature; the project pins the 4.0 release candidate.
 
 ```bash
 dotnet run

@@ -2,12 +2,12 @@
 
   <!-- Central package management: every demo takes its package versions from here.
        StackExchange.Redis defaults to the current v3 release; a demo of a v4 feature opts in from
-       its own csproj with VersionOverride="$(SERedisV4Version)", so the alpha version is also
+       its own csproj with VersionOverride="$(SERedisV4Version)", so the v4 version is also
        stated once, here. No project states a version of its own. Shared build settings (the
        suppressed experimental-API diagnostic) are in Directory.Build.props. -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <SERedisV4Version>4.0.161-alpha</SERedisV4Version>
+    <SERedisV4Version>4.0.0-rc1</SERedisV4Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,7 +17,7 @@
 
     <!-- the hybridcache demo: our HybridCache implementation (alpha-only, so stated plainly),
          and the stock Microsoft stack it is compared against -->
-    <PackageVersion Include="StackExchange.Redis.HybridCache" Version="0.1.29-alpha" />
+    <PackageVersion Include="StackExchange.Redis.HybridCache" Version="0.1.39-alpha" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="10.11.0" />
     <PackageVersion Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="10.0.13" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.13" />
