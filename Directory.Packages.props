@@ -8,9 +8,6 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <SERedisV4Version>4.0.0-rc1</SERedisV4Version>
-    <!-- the hybridcache demos stay on the v4 alpha until StackExchange.Redis.HybridCache ships on the RC:
-         its packages require StackExchange.Redis >= 4.0.161-alpha, and SemVer sorts 4.0.0-rc1 below that -->
-    <SERedisV4AlphaVersion>4.0.161-alpha</SERedisV4AlphaVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,7 +17,7 @@
 
     <!-- the hybridcache demo: our HybridCache implementation (alpha-only, so stated plainly),
          and the stock Microsoft stack it is compared against -->
-    <PackageVersion Include="StackExchange.Redis.HybridCache" Version="0.1.29-alpha" />
+    <PackageVersion Include="StackExchange.Redis.HybridCache" Version="0.1.39-alpha" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="10.11.0" />
     <PackageVersion Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="10.0.13" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.13" />
