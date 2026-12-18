@@ -11,9 +11,9 @@
 
   <ItemGroup>
     <!-- the push-invalidation HybridCache; client-side caching is a v4 feature, so the
-         client rides the alpha (SERedisV4Version in Directory.Packages.props) -->
+         client rides the v4 alpha (SERedisV4AlphaVersion in Directory.Packages.props, and why) -->
     <PackageReference Include="StackExchange.Redis.HybridCache" />
-    <PackageReference Include="StackExchange.Redis" VersionOverride="$(SERedisV4Version)" />
+    <PackageReference Include="StackExchange.Redis" VersionOverride="$(SERedisV4AlphaVersion)" />
 
     <!-- the stock stack, so both modes run in one process. Its StackExchange.Redis dependency
          is a >= 2.7.27 floor, so the graph unifies onto the v4 alpha above - a combination

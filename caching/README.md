@@ -3,7 +3,7 @@
 An interactive terminal demo of SE.Redis v4's
 [client-side caching](https://seredis.dev/ClientSideCaching): the client keeps a local copy of read
 results and Redis tells it, as keys change, which copies are no longer valid (`CLIENT TRACKING`, over
-RESP3). The feature is in the v4 alpha; this project references it directly.
+RESP3). The feature is new in v4; this project references the 4.0 release candidate directly.
 
 Two connections to one Redis server:
 

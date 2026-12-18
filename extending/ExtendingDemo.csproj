@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- the context surface (db.Context, SendAsync, Compose, [Resp]) is a v4 feature; v4 is in alpha -->
+    <!-- the context surface (db.Context, SendAsync, Compose, [Resp]) is a v4 feature -->
     <PackageReference Include="StackExchange.Redis" VersionOverride="$(SERedisV4Version)" />
   </ItemGroup>
 
