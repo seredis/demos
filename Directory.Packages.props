@@ -7,7 +7,7 @@
        suppressed experimental-API diagnostic) are in Directory.Build.props. -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <SERedisV4Version>4.0.0-rc1</SERedisV4Version>
+    <SERedisV4Version>4.0.0-rc3</SERedisV4Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,7 +17,7 @@
 
     <!-- the hybridcache demo: our HybridCache implementation (alpha-only, so stated plainly),
          and the stock Microsoft stack it is compared against -->
-    <PackageVersion Include="StackExchange.Redis.HybridCache" Version="0.1.39-alpha" />
+    <PackageVersion Include="StackExchange.Redis.HybridCache" Version="0.1.40-alpha" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="10.11.0" />
     <PackageVersion Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="10.0.13" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.13" />
