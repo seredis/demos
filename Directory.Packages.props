@@ -13,7 +13,7 @@
   <ItemGroup>
     <PackageVersion Include="Spectre.Console" Version="0.57.2" />
     <!-- the current v3 release -->
-    <PackageVersion Include="StackExchange.Redis" Version="3.5.0" />
+    <PackageVersion Include="StackExchange.Redis" Version="3.6.0" />
 
     <!-- the hybridcache demo: our HybridCache implementation (alpha-only, so stated plainly),
          and the stock Microsoft stack it is compared against -->
